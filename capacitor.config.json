@@ -1,0 +1,9 @@
+{
+  "appId": "com.starexplorer.app",
+  "appName": "Star Explorer",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0b1033"
+  }
+}
