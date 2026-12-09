@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { NumberPad } from '../components/NumberPad';
+import { buildState } from '../data/models';
 import { PLANETS, SCHOOL_PLANET_ID } from '../data/planets';
 import { rnd } from '../lib/rng';
 import { speak } from '../lib/speech';
@@ -196,6 +197,10 @@ function ProgressTab() {
           <span className="stat-value">⭐ {subjectStars(p, 'spelling')}</span>
           <span className="stat-label">spelling stars</span>
         </div>
+        <div className="stat">
+          <span className="stat-value">🧱 {p.bricks}</span>
+          <span className="stat-label">bricks earned · {buildState(p.built).finished.length} models built</span>
+        </div>
       </div>
 
       <h2>Planets</h2>
@@ -379,7 +384,10 @@ function SettingsTab() {
         />
       </label>
       <div className="setting">
-        <span>Coins</span>
+        <span>
+          Rewards
+          <small>For a good week, or real-life homework.</small>
+        </span>
         <span className="row">
           <button
             className="btn btn-secondary"
@@ -390,6 +398,16 @@ function SettingsTab() {
             }
           >
             🎁 Give 20 coins
+          </button>
+          <button
+            className="btn btn-secondary"
+            onClick={() =>
+              update((d) => {
+                d.bricks += 5;
+              })
+            }
+          >
+            🧱 Give 5 bricks
           </button>
         </span>
       </div>

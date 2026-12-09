@@ -9,13 +9,13 @@ import { recordAnswer, update, useProgress } from '../lib/store';
 
 const SECONDS = 60;
 
-export function QuickFire({ onExit }: { onExit(): void }) {
+export function QuickFire({ onExit, onBuild }: { onExit(): void; onBuild(): void }) {
   const p = useProgress();
   const [topic, setTopic] = useState<QuickFireTopic | null>(null);
   const [round, setRound] = useState(0);
 
   if (topic) {
-    return <QuickFireRound key={round} topic={topic} onAgain={() => setRound((r) => r + 1)} onBack={() => setTopic(null)} />;
+    return <QuickFireRound key={round} topic={topic} onAgain={() => setRound((r) => r + 1)} onBack={() => setTopic(null)} onBuild={onBuild} />;
   }
 
   return (
@@ -46,7 +46,7 @@ export function QuickFire({ onExit }: { onExit(): void }) {
   );
 }
 
-function QuickFireRound({ topic, onAgain, onBack }: { topic: QuickFireTopic; onAgain(): void; onBack(): void }) {
+function QuickFireRound({ topic, onAgain, onBack, onBuild }: { topic: QuickFireTopic; onAgain(): void; onBack(): void; onBuild(): void }) {
   const p = useProgress();
   const [phase, setPhase] = useState<'countdown' | 'play' | 'done'>('countdown');
   const [count, setCount] = useState(3);
@@ -79,6 +79,7 @@ function QuickFireRound({ topic, onAgain, onBack }: { topic: QuickFireTopic; onA
       update((d) => {
         d.coins += coins;
         d.quickFire[topic.id] = Math.max(d.quickFire[topic.id] ?? 0, score);
+        if (isRecord) d.bricks += 1;
       });
       if (isRecord) {
         sfx.fanfare();
@@ -134,8 +135,14 @@ function QuickFireRound({ topic, onAgain, onBack }: { topic: QuickFireTopic; onA
         <p className="muted">Your best: {Math.max(previousBest.current, score)}</p>
         <div className="results-rewards">
           <span className="pill">🪙 +{Math.floor(score / 2)} coins</span>
+          {record && <span className="pill pill-brick">🧱 +1 brick</span>}
         </div>
         <div className="results-buttons">
+          {record && (
+            <button className="btn btn-build btn-big" onClick={onBuild}>
+              🧱 Build your rocket!
+            </button>
+          )}
           <button className="btn btn-primary btn-big" onClick={onAgain}>
             ↻ Go again
           </button>

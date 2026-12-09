@@ -312,30 +312,6 @@ code {
   font-size: 32px;
 }
 
-.rocket.flying {
-  animation: bob 2.4s ease-in-out infinite;
-}
-
-.rocket .flame {
-  transform-origin: 50px 118px;
-  animation: flicker 0.18s ease-in-out infinite alternate;
-}
-
-@keyframes bob {
-  50% {
-    transform: translateY(-8px) rotate(2deg);
-  }
-}
-
-@keyframes flicker {
-  from {
-    transform: scaleY(0.8);
-  }
-  to {
-    transform: scaleY(1.15);
-  }
-}
-
 /* ---------- Welcome ---------- */
 
 .welcome {
@@ -463,6 +439,12 @@ code {
   animation: bob 3s ease-in-out infinite;
 }
 
+@keyframes bob {
+  50% {
+    transform: translateY(-8px) rotate(2deg);
+  }
+}
+
 .journey {
   position: relative;
   padding: 10px 0 120px;
@@ -575,7 +557,9 @@ button.stop-button:not(:disabled):active {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  pointer-events: none;
+  background: none;
+  border: none;
+  padding: 0;
 }
 
 .stop.left .rocket-here {
@@ -622,7 +606,7 @@ button.stop-button:not(:disabled):active {
   box-shadow: 0 4px 0 var(--yellow-dark);
 }
 
-.dock-button.hangar {
+.dock-button.workshop {
   background: linear-gradient(180deg, #a5f3fc, var(--blue));
   box-shadow: 0 4px 0 #0e7490;
 }
@@ -1377,7 +1361,223 @@ button.stop-button:not(:disabled):active {
   animation: shake 0.3s ease;
 }
 
-/* ---------- Hangar ---------- */
+/* ---------- Workshop ---------- */
+
+.dock-button {
+  position: relative;
+}
+
+.dock-badge {
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--red);
+  color: white;
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 3px solid var(--bg);
+  animation: pop 0.4s ease;
+}
+
+.btn-build {
+  background: linear-gradient(180deg, #ff8a80, var(--red));
+  color: white;
+  box-shadow: 0 5px 0 #b42318;
+}
+
+.pill-brick {
+  background: rgba(242, 95, 92, 0.25);
+}
+
+.build-card {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 26px;
+  padding: 16px 18px 20px;
+  margin: 6px 0 18px;
+  overflow: hidden;
+}
+
+.build-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.build-head .eyebrow {
+  margin: 0;
+}
+
+.build-count {
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.build-progress {
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin: 8px 0 14px;
+}
+
+.build-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--red), var(--yellow));
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.build-stage {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0 10px;
+  min-height: 200px;
+}
+
+.build-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.next-piece {
+  background: #fff;
+  color: #1e1b4b;
+  border-radius: 18px;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 110px;
+  box-shadow: 0 5px 0 #a5b4fc;
+}
+
+.next-piece-label {
+  font-weight: 900;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.next-piece-count {
+  font-weight: 900;
+  font-size: 18px;
+}
+
+.add-brick {
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.add-brick small {
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+.earn-bricks {
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 18px;
+  padding: 12px 18px;
+  font-size: 18px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.earn-bricks ul {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+}
+
+.shelf {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.shelf-item {
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+
+.brick-drop {
+  animation: brick-drop 0.5s cubic-bezier(0.3, 1.5, 0.6, 1) both;
+}
+
+@keyframes brick-drop {
+  from {
+    transform: translateY(-60px);
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.vehicle.launching {
+  animation: launch 2.6s cubic-bezier(0.55, 0, 0.9, 0.4) forwards;
+}
+
+@keyframes launch {
+  0% {
+    transform: translate(0, 0);
+  }
+  8% {
+    transform: translate(-1.5px, 1px);
+  }
+  16% {
+    transform: translate(1.5px, -1px);
+  }
+  24% {
+    transform: translate(-1.5px, 0);
+  }
+  32% {
+    transform: translate(1px, -4px);
+  }
+  100% {
+    transform: translate(0, -1400px);
+  }
+}
+
+.flame-piece {
+  transform-box: fill-box;
+  transform-origin: center top;
+  animation: flicker 0.12s ease-in-out infinite alternate;
+}
+
+@keyframes flicker {
+  from {
+    transform: scaleY(0.85);
+  }
+  to {
+    transform: scaleY(1.2);
+  }
+}
+
+/* Shop (in the Workshop) */
 
 .hangar-top {
   display: flex;

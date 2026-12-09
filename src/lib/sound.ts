@@ -36,7 +36,33 @@ function tone(freq: number, start: number, length: number, type: OscillatorType 
   osc.stop(t + length + 0.05);
 }
 
+/** A rising rumble for a rocket launch. */
+function rumble(length: number) {
+  const a = audio();
+  if (!a) return;
+  const t = a.currentTime;
+  const osc = a.createOscillator();
+  const gain = a.createGain();
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(55, t);
+  osc.frequency.exponentialRampToValueAtTime(220, t + length);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(0.12, t + 0.3);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+  osc.connect(gain).connect(a.destination);
+  osc.start(t);
+  osc.stop(t + length + 0.05);
+}
+
 export const sfx = {
+  /** Two quick clicks, like a brick snapping on. */
+  brick() {
+    tone(1800, 0, 0.025, 'square', 0.07);
+    tone(1100, 0.045, 0.04, 'square', 0.06);
+  },
+  launch() {
+    rumble(2.6);
+  },
   tap() {
     tone(660, 0, 0.06, 'triangle', 0.08);
   },

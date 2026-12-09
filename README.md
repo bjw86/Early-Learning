@@ -15,7 +15,8 @@ See [PLAN.md](PLAN.md) for the full plan and later stages.
 | **My School Words** | Words you type in. They become levels of 6 words each. |
 | **Tricky Asteroid** | Every word he gets wrong goes here. It leaves the list once it has been spelt right on 3 different days. |
 | **Quick Fire** | 60-second rounds (number bonds, add/take away, 2/5/10 times tables, doubles/halves). He tries to beat his best score. |
-| **Rocket Hangar** | Spend coins on rocket colours and pilots |
+| **Rocket Workshop** | Bricks build a toy-brick rocket one piece at a time, like an instruction booklet. A finished model blasts off and goes on his shelf, then the next model starts: Star Rocket → Moon Lander → Mega Rocket. Coins buy brick colours and pilots. |
+| **Earning bricks** | 1 for every new star, 1 bonus for the first level each day, 1 for every tricky word mastered, 1 for a new Quick Fire record. Grown-ups can also give 5 as a reward. |
 | **Grown-up area** | PIN-locked. Progress, tricky words, school word lists, settings (including "unlock everything"), backup/restore. |
 
 **How the game works:**
@@ -82,4 +83,5 @@ Progress is saved on the device: the iPad and the iPhone each keep their own. To
 | Spelling lists | `src/data/words.ts`. Mark the tricky part of a word with brackets: `fr[ie]nd`. |
 | Maths levels | `src/game/maths.ts`. Each level is a small question generator with 3 difficulty tiers. |
 | Planets and unlock rules | `src/data/planets.ts` |
-| Rocket colours and pilots | `src/data/shop.ts` |
+| Brick models (pieces, build order) | `src/data/models.ts` |
+| Brick colours and pilots | `src/data/shop.ts` |

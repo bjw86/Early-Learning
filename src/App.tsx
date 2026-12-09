@@ -4,13 +4,13 @@ import { parseWord, SPELL_MAX_TIER, wordSource } from './game/spelling';
 import { QUESTIONS_PER_LEVEL } from './game/types';
 import { useProgress } from './lib/store';
 import { stopSpeaking } from './lib/speech';
-import { Hangar } from './screens/Hangar';
 import { LevelPlay, type LevelSpec } from './screens/LevelPlay';
 import { Parents } from './screens/Parents';
 import { PlanetScreen } from './screens/PlanetScreen';
 import { QuickFire } from './screens/QuickFire';
 import { StarMap } from './screens/StarMap';
 import { Welcome } from './screens/Welcome';
+import { Workshop } from './screens/Workshop';
 
 export type Route =
   | { name: 'map' }
@@ -18,7 +18,7 @@ export type Route =
   | { name: 'play'; planetId: string; level: number }
   | { name: 'tricky' }
   | { name: 'quickfire' }
-  | { name: 'hangar' }
+  | { name: 'workshop' }
   | { name: 'parents' };
 
 export function App() {
@@ -52,10 +52,10 @@ export function App() {
         screen = <TrickyRoute go={go} />;
         break;
       case 'quickfire':
-        screen = <QuickFire onExit={() => go({ name: 'map' })} />;
+        screen = <QuickFire onExit={() => go({ name: 'map' })} onBuild={() => go({ name: 'workshop' })} />;
         break;
-      case 'hangar':
-        screen = <Hangar onExit={() => go({ name: 'map' })} />;
+      case 'workshop':
+        screen = <Workshop onExit={() => go({ name: 'map' })} />;
         break;
       case 'parents':
         screen = <Parents onExit={() => go({ name: 'map' })} />;
@@ -101,6 +101,7 @@ function PlayRoute({ planetId, level, go }: { planetId: string; level: number; g
       spec={spec}
       onExit={() => go({ name: 'planet', planetId })}
       onNext={hasNext ? () => go({ name: 'play', planetId, level: level + 1 }) : undefined}
+      onBuild={() => go({ name: 'workshop' })}
     />
   );
 }
@@ -121,5 +122,5 @@ function TrickyRoute({ go }: { go(r: Route): void }) {
       count: Math.max(4, Math.min(10, entries.length * 2)),
     };
   });
-  return <LevelPlay spec={spec} onExit={() => go({ name: 'map' })} />;
+  return <LevelPlay spec={spec} onExit={() => go({ name: 'map' })} onBuild={() => go({ name: 'workshop' })} />;
 }

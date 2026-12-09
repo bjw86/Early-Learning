@@ -5,7 +5,7 @@ import { starsFor, type Question, type QuestionSource, type Subject } from '../g
 import { confetti } from '../lib/confetti';
 import { sfx, unlockAudio } from '../lib/sound';
 import { speak, stopSpeaking, unlockSpeech } from '../lib/speech';
-import { recordAnswer, recordLevel, recordSpelling, update } from '../lib/store';
+import { claimDailyBrick, recordAnswer, recordLevel, recordSpelling, unplacedBricks, update, useProgress } from '../lib/store';
 import { ChoiceQuestionView, NumberQuestionView, SpellQuestionView } from './questions';
 
 export interface LevelSpec {
@@ -26,11 +26,22 @@ interface Props {
   spec: LevelSpec;
   onExit(): void;
   onNext?: () => void;
+  /** Go to the Workshop to build with new bricks. */
+  onBuild?: () => void;
 }
 
-export function LevelPlay({ spec, onExit, onNext }: Props) {
+export function LevelPlay({ spec, onExit, onNext, onBuild }: Props) {
   const [run, setRun] = useState(0);
-  return <LevelRun key={`${spec.levelKey ?? spec.title}:${run}`} spec={spec} onExit={onExit} onNext={onNext} onReplay={() => setRun((r) => r + 1)} />;
+  return (
+    <LevelRun
+      key={`${spec.levelKey ?? spec.title}:${run}`}
+      spec={spec}
+      onExit={onExit}
+      onNext={onNext}
+      onBuild={onBuild}
+      onReplay={() => setRun((r) => r + 1)}
+    />
+  );
 }
 
 interface Result {
@@ -38,10 +49,13 @@ interface Result {
   stars: number;
   newStars: number;
   coins: number;
+  bricks: number;
+  dailyBrick: boolean;
   mastered: string[];
 }
 
-function LevelRun({ spec, onExit, onNext, onReplay }: Props & { onReplay(): void }) {
+function LevelRun({ spec, onExit, onNext, onBuild, onReplay }: Props & { onReplay(): void }) {
+  const progress = useProgress();
   const source = useMemo(() => spec.makeSource(), [spec]);
   const [phase, setPhase] = useState<'intro' | 'play' | 'done'>('intro');
   const [index, setIndex] = useState(0);
@@ -72,14 +86,17 @@ function LevelRun({ spec, onExit, onNext, onReplay }: Props & { onReplay(): void
       if (spec.levelKey) {
         const outcome = recordLevel(spec.levelKey, correct, stars, correct);
         coins = outcome.coins;
-        newStars = Math.max(0, stars - outcome.previousStars);
+        newStars = outcome.bricks;
       } else {
         coins = correct * 2;
         update((d) => {
           d.coins += coins;
         });
       }
-      setResult({ correct, stars, newStars, coins, mastered: masteredWords });
+      const dailyBrick = claimDailyBrick();
+      // New stars, the daily bonus and mastered words each give a brick.
+      const bricks = newStars + (dailyBrick ? 1 : 0) + masteredWords.length;
+      setResult({ correct, stars, newStars, coins, bricks, dailyBrick, mastered: masteredWords });
       setPhase('done');
       if (stars >= 1) {
         sfx.fanfare();
@@ -158,8 +175,9 @@ function LevelRun({ spec, onExit, onNext, onReplay }: Props & { onReplay(): void
         </p>
         <div className="results-rewards">
           <span className="pill">🪙 +{result.coins} coins</span>
-          {result.newStars > 0 && <span className="pill">⛽ +{result.newStars} rocket fuel</span>}
+          {result.bricks > 0 && <span className="pill pill-brick">🧱 +{result.bricks} brick{result.bricks === 1 ? '' : 's'}</span>}
         </div>
+        {result.dailyBrick && <p className="muted">☀️ Includes your bonus brick for playing today!</p>}
         {result.mastered.length > 0 && (
           <div className="mastered">
             🎓 Mastered: <strong>{result.mastered.join(', ')}</strong>
@@ -167,6 +185,11 @@ function LevelRun({ spec, onExit, onNext, onReplay }: Props & { onReplay(): void
         )}
         {result.stars === 0 && <p className="muted">Get 6 right to earn a star and open the next level.</p>}
         <div className="results-buttons">
+          {onBuild && unplacedBricks(progress) > 0 && (
+            <button className="btn btn-build btn-big" onClick={onBuild}>
+              🧱 Build your rocket!
+            </button>
+          )}
           <button className="btn btn-secondary btn-big" onClick={onReplay}>
             ↻ Play again
           </button>

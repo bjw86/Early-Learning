@@ -42,6 +42,11 @@ export interface Progress {
   days: Record<string, DayRecord>;
   sound: boolean;
   speechRate: number;
+  /** Bricks earned in total, and how many have been put on models. */
+  bricks: number;
+  built: number;
+  /** The last day the daily bonus brick was given (YYYY-MM-DD). */
+  dailyBrick: string;
 }
 
 export const DEFAULT_PROGRESS: Progress = {
@@ -61,12 +66,27 @@ export const DEFAULT_PROGRESS: Progress = {
   days: {},
   sound: true,
   speechRate: 0.85,
+  bricks: 0,
+  built: 0,
+  dailyBrick: '',
 };
+
+/** Fills in anything an older save is missing. */
+function normalise(saved: Partial<Progress>): Progress {
+  const p = { ...DEFAULT_PROGRESS, ...saved };
+  if (typeof saved.bricks !== 'number') {
+    // Saves from before bricks existed: one brick for every star and mastered word so far.
+    const stars = Object.values(p.levels).reduce((n, l) => n + l.stars, 0);
+    p.bricks = stars + p.mastered.length;
+    p.built = 0;
+  }
+  return p;
+}
 
 function load(): Progress {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...DEFAULT_PROGRESS, ...JSON.parse(raw) };
+    if (raw) return normalise(JSON.parse(raw));
   } catch {
     // Damaged save: start fresh rather than crash.
   }
@@ -96,8 +116,8 @@ export function update(change: (draft: Progress) => void): void {
   emit();
 }
 
-export function replaceProgress(next: Progress): void {
-  state = { ...DEFAULT_PROGRESS, ...next };
+export function replaceProgress(next: Partial<Progress>): void {
+  state = normalise(next);
   emit();
 }
 
@@ -185,18 +205,22 @@ export interface LevelOutcome {
   stars: number;
   previousStars: number;
   coins: number;
+  /** Bricks for stars he hasn't earned on this level before. */
+  bricks: number;
 }
 
 export function recordLevel(key: string, correct: number, stars: number, coinsFromAnswers: number): LevelOutcome {
   const previousStars = state.levels[key]?.stars ?? 0;
   // Bonus coins only for stars he hasn't earned on this level before.
-  const coins = coinsFromAnswers + 3 + Math.max(0, stars - previousStars) * 5;
+  const newStars = Math.max(0, stars - previousStars);
+  const coins = coinsFromAnswers + 3 + newStars * 5;
   update((d) => {
     const rec = d.levels[key] ?? { stars: 0, best: 0, plays: 0 };
     d.levels[key] = { stars: Math.max(rec.stars, stars), best: Math.max(rec.best, correct), plays: rec.plays + 1 };
     d.coins += coins;
+    d.bricks += newStars;
   });
-  return { stars, previousStars, coins };
+  return { stars, previousStars, coins, bricks: newStars };
 }
 
 export function recordAnswer(subject: Subject, correct: boolean): void {
@@ -232,8 +256,25 @@ export function recordSpelling(word: string, focus: [number, number], sentence: 
     if (entry.days.length >= 3) {
       delete d.tricky[word];
       if (!d.mastered.includes(word)) d.mastered.push(word);
+      d.bricks += 1;
       mastered = true;
     }
   });
   return mastered;
+}
+
+// ---------- Bricks ----------
+
+/** One bonus brick for the first level finished each day. Returns true if given. */
+export function claimDailyBrick(): boolean {
+  if (state.dailyBrick === today()) return false;
+  update((d) => {
+    d.dailyBrick = today();
+    d.bricks += 1;
+  });
+  return true;
+}
+
+export function unplacedBricks(p: Progress): number {
+  return Math.max(0, p.bricks - p.built);
 }

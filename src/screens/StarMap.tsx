@@ -1,9 +1,10 @@
 import { Planet } from '../components/Planet';
-import { Rocket } from '../components/Rocket';
+import { BrickModel } from '../components/BrickModel';
+import { buildState } from '../data/models';
 import { COMING_SOON, PLANETS, SCHOOL_PLANET_ID, schoolPlanet } from '../data/planets';
 import { pilot } from '../data/shop';
 import { sfx } from '../lib/sound';
-import { planetComplete, planetLock, planetStars, streak, subjectStars, useProgress } from '../lib/store';
+import { planetComplete, planetLock, planetStars, streak, subjectStars, unplacedBricks, useProgress } from '../lib/store';
 import type { Route } from '../App';
 
 export function StarMap({ go }: { go(r: Route): void }) {
@@ -12,6 +13,11 @@ export function StarMap({ go }: { go(r: Route): void }) {
   const totalStars = subjectStars(p, 'maths') + subjectStars(p, 'spelling');
   const days = streak(p);
   const school = schoolPlanet(p.schoolWords);
+  const bricks = unplacedBricks(p);
+  const build = buildState(p.built);
+  // Show the model he's building, or his last finished one once everything is built.
+  const myModel = build.current ?? build.finished[build.finished.length - 1];
+  const myModelPlaced = build.current ? build.placed : myModel.pieces.length;
 
   // The rocket sits next to the first open planet that isn't finished yet.
   const current = PLANETS.find((pl) => !planetLock(p, pl) && !planetComplete(p, pl))?.id ?? PLANETS[0].id;
@@ -89,9 +95,9 @@ export function StarMap({ go }: { go(r: Route): void }) {
                 </span>
               </button>
               {pl.id === current && (
-                <div className="rocket-here">
-                  <Rocket colour={p.rocketColor} pilotId={p.pilot} size={56} />
-                </div>
+                <button className="rocket-here" onClick={tap({ name: 'workshop' })} aria-label="Your rocket">
+                  <BrickModel model={myModel} placed={myModelPlaced} rocketColourId={p.rocketColor} pilotId={p.pilot} width={96} ghost />
+                </button>
               )}
             </div>
           );
@@ -113,8 +119,9 @@ export function StarMap({ go }: { go(r: Route): void }) {
         <button className="dock-button quick" onClick={tap({ name: 'quickfire' })}>
           <span>⚡</span>Quick Fire
         </button>
-        <button className="dock-button hangar" onClick={tap({ name: 'hangar' })}>
-          <span>🚀</span>Hangar
+        <button className="dock-button workshop" onClick={tap({ name: 'workshop' })}>
+          <span>🧱</span>Workshop
+          {bricks > 0 && <em className="dock-badge">{bricks}</em>}
         </button>
         <button className="dock-button parents" onClick={tap({ name: 'parents' })}>
           <span>🔐</span>Grown-ups
