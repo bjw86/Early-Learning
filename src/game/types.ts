@@ -3,6 +3,14 @@ export type Subject = 'maths' | 'spelling';
 /** How a spelling question is asked, from easiest to hardest. */
 export type SpellMode = 'spot' | 'missing' | 'scramble' | 'listen' | 'keyboard';
 
+/** A picture shown above a maths question. */
+export type Picture =
+  /** British coins, by value in pence (100 = £1). */
+  | { kind: 'coins'; coins: number[] }
+  | { kind: 'clock'; hour: number; minute: number }
+  /** Equal groups, e.g. 3 groups of 4 stars. */
+  | { kind: 'groups'; groups: number; size: number; emoji: string };
+
 export interface NumberQuestion {
   type: 'number';
   /** Use "?" for the box the answer goes in, e.g. "7 + ? = 10". */
@@ -12,6 +20,7 @@ export interface NumberQuestion {
   story?: string;
   /** Show a number line from 0 to max; the frog starts at `from`. */
   line?: { from: number; max: number };
+  picture?: Picture;
 }
 
 export interface ChoiceQuestion {
@@ -20,6 +29,7 @@ export interface ChoiceQuestion {
   story?: string;
   options: string[];
   answer: string;
+  picture?: Picture;
 }
 
 export interface SpellQuestion {

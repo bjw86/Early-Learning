@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BrickModel, PiecePreview } from '../components/BrickModel';
-import { buildState, MODELS, type BrickModelDef } from '../data/models';
+import { MOVE_MS, ModelViewer } from '../components/ModelViewer';
+import { buildState, MOVE_LABEL, MODELS, type BrickModelDef } from '../data/models';
 import { PILOTS, ROCKET_COLOURS } from '../data/shop';
 import { confetti } from '../lib/confetti';
 import { sfx, unlockAudio } from '../lib/sound';
@@ -19,7 +20,9 @@ export function Workshop({ onExit }: { onExit(): void }) {
   const unplaced = unplacedBricks(p);
   const [dropIndex, setDropIndex] = useState<number>();
   const [celebrating, setCelebrating] = useState<BrickModelDef | null>(null);
-  const [launching, setLaunching] = useState(false);
+  const [moving, setMoving] = useState(false);
+  const [viewing, setViewing] = useState<BrickModelDef | null>(null);
+  const [wobble, setWobble] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [message, setMessage] = useState('');
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -37,25 +40,42 @@ export function Workshop({ onExit }: { onExit(): void }) {
       d.built += 1;
     });
     if (index + 1 === current.pieces.length) {
-      // Last piece: the model is finished, so blast it off.
+      // Last piece: the model is finished, so blast it off (or whatever it does).
+      const { move } = current;
       setCelebrating(current);
       later(() => {
-        setLaunching(true);
-        sfx.launch();
+        setMoving(true);
+        sfx[move]();
       }, 900);
       later(() => {
         sfx.fanfare();
         confetti(220);
         setShowDone(true);
-      }, 3300);
+      }, 900 + MOVE_MS - 200);
     }
   };
 
   const nextModel = () => {
     setCelebrating(null);
-    setLaunching(false);
+    setMoving(false);
     setShowDone(false);
     setDropIndex(undefined);
+  };
+
+  const view = (m: BrickModelDef) => {
+    unlockAudio();
+    sfx.tap();
+    setViewing(m);
+  };
+
+  /** Tapping the model adds the next brick, or opens it once everything is built. */
+  const tapModel = () => {
+    if (celebrating) return;
+    if (!current) return view(shown);
+    if (unplaced > 0) return addBrick();
+    unlockAudio();
+    sfx.tap();
+    setWobble(true);
   };
 
   const shown = celebrating ?? current ?? finished[finished.length - 1];
@@ -136,16 +156,18 @@ export function Workshop({ onExit }: { onExit(): void }) {
         </div>
 
         <div className="build-stage">
-          <BrickModel
-            model={shown}
-            placed={shownPlaced}
-            rocketColourId={p.rocketColor}
-            pilotId={p.pilot}
-            width={Math.min(420, window.innerWidth - 80)}
-            ghost={!celebrating}
-            dropIndex={dropIndex}
-            launching={launching}
-          />
+          <button className={`build-tap ${wobble ? 'wobble' : ''}`} onClick={tapModel} onAnimationEnd={() => setWobble(false)} aria-label={shown.name}>
+            <BrickModel
+              model={shown}
+              placed={shownPlaced}
+              rocketColourId={p.rocketColor}
+              pilotId={p.pilot}
+              width={Math.min(420, window.innerWidth - 80)}
+              ghost={!celebrating}
+              dropIndex={dropIndex}
+              moving={moving ? shown.move : undefined}
+            />
+          </button>
         </div>
 
         {nextPiece && unplaced > 0 && (
@@ -176,18 +198,20 @@ export function Workshop({ onExit }: { onExit(): void }) {
           </div>
         )}
 
-        {!current && !celebrating && <p className="earn-bricks">🏆 You've built every model! New models are coming soon.</p>}
+        {!current && !celebrating && <p className="earn-bricks">🏆 You've built every model! Tap one to play with it.</p>}
       </section>
 
       {finished.length > 0 && (
         <section>
           <h2>My models</h2>
+          <p className="muted">Tap a model to play with it.</p>
           <div className="shelf">
             {finished.map((m) => (
-              <div key={m.id} className="shelf-item">
+              <button key={m.id} className="shelf-item" onClick={() => view(m)}>
                 <BrickModel model={m} placed={m.pieces.length} rocketColourId={p.rocketColor} pilotId={p.pilot} width={120} />
                 <span>{m.name}</span>
-              </div>
+                <span className="shelf-play">{MOVE_LABEL[m.move]}</span>
+              </button>
             ))}
           </div>
         </section>
@@ -209,6 +233,8 @@ export function Workshop({ onExit }: { onExit(): void }) {
       <div className="shop-grid">
         {PILOTS.map((pl) => card({ ...pl, kind: 'pilot' }, <span className="swatch swatch-emoji">{pl.emoji}</span>, p.pilot === pl.id))}
       </div>
+
+      {viewing && <ModelViewer model={viewing} rocketColourId={p.rocketColor} pilotId={p.pilot} onClose={() => setViewing(null)} />}
 
       {showDone && celebrating && (
         <div className="modal-backdrop">

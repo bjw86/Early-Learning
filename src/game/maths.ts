@@ -1,10 +1,11 @@
-import { chance, pick, rnd } from '../lib/rng';
+import { chance, pick, rnd, shuffle } from '../lib/rng';
 import type { ChoiceQuestion, LevelDef, NumberQuestion, Question, QuestionSource } from './types';
 
 export type Gen = (tier: number) => Question;
 
 const MINUS = '−';
 const TIMES = '×';
+const DIVIDE = '÷';
 
 export function num(text: string, answer: number, extra: Partial<NumberQuestion> = {}): NumberQuestion {
   return { type: 'number', text, answer, ...extra };
@@ -16,7 +17,7 @@ export function choice(text: string, options: string[], answer: string, story?: 
 
 function keyOf(q: Question): string {
   if (q.type === 'spell') return `${q.mode}:${q.word}`;
-  return `${q.story ?? ''}|${q.text}`;
+  return `${q.story ?? ''}|${q.text}|${q.picture ? JSON.stringify(q.picture) : ''}`;
 }
 
 /** Wraps a generator so the same question doesn't come up twice in one level. */
@@ -351,6 +352,192 @@ export const plusMinusLevels: LevelDef[] = [
   mathsLevel('Space stories', mixed([wordProblems, wordProblems, wordProblems, ...plusMinusGens.slice(4)])),
 ];
 
+// ---------- Times Table Galaxy ----------
+
+const GROUP_EMOJI = ['⭐', '🚀', '👽', '🪐', '🌙', '🛸'];
+
+/** One times table: small facts with pictures, then all of it, then backwards. */
+const timesTable = (tables: number[]): Gen => (t) => {
+  const n = pick(tables);
+  if (t === 0) {
+    const b = rnd(1, 6);
+    const picture = b * n <= 30 ? { kind: 'groups' as const, groups: b, size: n, emoji: pick(GROUP_EMOJI) } : undefined;
+    return num(`${b} ${TIMES} ${n} = ?`, b * n, { picture });
+  }
+  const b = rnd(2, 12);
+  if (t === 1) return chance(0.5) ? num(`${b} ${TIMES} ${n} = ?`, b * n) : num(`${n} ${TIMES} ${b} = ?`, b * n);
+  return chance(0.5) ? num(`? ${TIMES} ${n} = ${b * n}`, b) : num(`${b * n} ${DIVIDE} ${n} = ?`, b);
+};
+
+const equalGroups: Gen = (t) => {
+  const size = t === 0 ? pick([2, 5]) : t === 1 ? pick([2, 5, 10]) : pick([3, 4, 5]);
+  const groups = t === 0 ? rnd(2, 5) : rnd(3, t === 1 ? 10 : 8);
+  const [story, emoji] = pick([
+    [`There are ${groups} rockets. Each rocket carries ${size} astronauts. How many astronauts is that?`, '🧑‍🚀'],
+    [`${groups} aliens each have ${size} eyes. How many eyes are there altogether?`, '👁️'],
+    [`A space snack box holds ${size} biscuits. How many biscuits are in ${groups} boxes?`, '🍪'],
+    [`Each planet has ${size} moons. How many moons do ${groups} planets have?`, '🌙'],
+  ]);
+  const picture = t === 0 ? { kind: 'groups' as const, groups, size, emoji } : undefined;
+  return num('?', groups * size, { story, picture });
+};
+
+const sharing: Gen = (t) => {
+  const by = t === 0 ? 2 : t === 1 ? pick([2, 5, 10]) : pick([3, 4, 5]);
+  const each = t === 0 ? rnd(2, 6) : rnd(2, 10);
+  const total = by * each;
+  return num('?', each, {
+    story: pick([
+      `${total} moon rocks are shared equally between ${by} astronauts. How many does each one get?`,
+      `${total} stickers are shared fairly between ${by} friends. How many stickers does each friend get?`,
+      `${total} aliens sit in ${by} equal rows. How many aliens are in each row?`,
+      `${by} rockets share ${total} bags of fuel equally. How many bags does each rocket get?`,
+    ]),
+  });
+};
+
+const tableGaps: Gen = (t) => {
+  const n = t === 0 ? pick([2, 10]) : t === 1 ? pick([2, 5, 10]) : pick([2, 3, 4, 5, 10]);
+  const b = rnd(2, t === 0 ? 8 : 12);
+  return chance(0.5) ? num(`? ${TIMES} ${n} = ${b * n}`, b) : num(`${n} ${TIMES} ? = ${b * n}`, b);
+};
+
+export const timesTableLevels: LevelDef[] = [
+  mathsLevel('2 times table', timesTable([2])),
+  mathsLevel('10 times table', timesTable([10])),
+  mathsLevel('5 times table', timesTable([5])),
+  mathsLevel('Mix of 2s, 5s and 10s', timesTable([2, 5, 10])),
+  mathsLevel('Equal groups', equalGroups),
+  mathsLevel('Sharing fairly', sharing),
+  mathsLevel('3 times table', timesTable([3])),
+  mathsLevel('4 times table', timesTable([4])),
+  mathsLevel('Missing numbers', tableGaps),
+  mathsLevel('Galaxy challenge', mixed([timesTable([2, 3, 4, 5, 10]), tableGaps, equalGroups, sharing]), 1),
+];
+
+// ---------- Puzzle Planet ----------
+
+const tensAndOnes: Gen = (t) => {
+  const tensPart = rnd(1, 9);
+  const ones = rnd(1, 9);
+  const n = tensPart * 10 + ones;
+  if (t === 0) return num(`${tensPart} ten${tensPart === 1 ? '' : 's'} and ${ones} one${ones === 1 ? '' : 's'} = ?`, n);
+  if (t === 1) return chance(0.5) ? num(`${n} = ${tensPart * 10} + ?`, ones) : num(`${n} = ? + ${ones}`, tensPart * 10);
+  const h = rnd(1, 9);
+  return chance(0.5) ? num(`${h * 100} + ${tensPart * 10} + ${ones} = ?`, h * 100 + n) : num(`${h * 100 + n} = ${h * 100} + ? + ${ones}`, tensPart * 10);
+};
+
+const countCoins: Gen = (t) => {
+  const kinds = t === 0 ? [1, 2, 5] : t === 1 ? [1, 2, 5, 10, 20] : [2, 5, 10, 20, 50];
+  const coins = Array.from({ length: t === 0 ? rnd(2, 4) : rnd(3, 5) }, () => pick(kinds)).sort((a, b) => b - a);
+  return num('? p', coins.reduce((a, b) => a + b, 0), { story: 'How much money is this?', picture: { kind: 'coins', coins } });
+};
+
+const SHOP = ['space badge', 'toy alien', 'moon pie', 'comet lolly', 'star sticker', 'rocket pen'];
+
+const change: Gen = (t) => {
+  const paid = t === 0 ? 10 : t === 1 ? 20 : pick([50, 100]);
+  const price = t === 2 ? rnd(1, paid / 5 - 1) * 5 : rnd(1, paid - 1);
+  return num('? p', paid - price, {
+    story: `A ${pick(SHOP)} costs ${price}p. You pay with ${paid === 100 ? '£1' : `${paid}p`}. How much change do you get?`,
+    picture: { kind: 'coins', coins: [paid] },
+  });
+};
+
+const CLOCK_WORDS: Record<number, (h: number) => string> = {
+  0: (h) => `${h} o'clock`,
+  15: (h) => `quarter past ${h}`,
+  30: (h) => `half past ${h}`,
+  45: (h) => `quarter to ${(h % 12) + 1}`,
+};
+
+function clock(minutes: number[], near: number[]): ChoiceQuestion {
+  const hour = rnd(1, 12);
+  const minute = pick(minutes);
+  const answer = CLOCK_WORDS[minute](hour);
+  // Wrong answers are easy mix-ups: the wrong hour, or the wrong part of the hour.
+  const wrong = new Set<string>();
+  for (const m of near) for (const h of [hour, (hour % 12) + 1, ((hour + 10) % 12) + 1]) wrong.add(CLOCK_WORDS[m](h));
+  wrong.delete(answer);
+  return {
+    ...choice('What time is it?', shuffle([answer, ...shuffle([...wrong]).slice(0, 2)]), answer),
+    picture: { kind: 'clock', hour, minute },
+  };
+}
+
+const clockHalf: Gen = (t) => clock(t === 0 ? [0] : [0, 30], [0, 30]);
+const clockQuarter: Gen = (t) => (t === 0 ? clock([15], [0, 15, 30]) : clock(t === 1 ? [15, 45] : [0, 15, 30, 45], [15, 45]));
+
+const fractionsOf: Gen = (t) => {
+  if (t === 0) {
+    const n = rnd(1, 10) * 2;
+    return num(`Half of ${n} = ?`, n / 2);
+  }
+  if (t === 1) {
+    const n = rnd(1, 5) * 4;
+    return num(`A quarter of ${n} = ?`, n / 4);
+  }
+  const n = rnd(2, 10) * 4;
+  return chance(0.5) ? num(`A quarter of ${n} = ?`, n / 4) : num(`Three quarters of ${n} = ?`, (n / 4) * 3);
+};
+
+const SHAPES: [string, number][] = [
+  ['triangle', 3],
+  ['square', 4],
+  ['rectangle', 4],
+  ['pentagon', 5],
+  ['hexagon', 6],
+  ['octagon', 8],
+];
+
+const shapeSides: Gen = (t) => {
+  const [name, sides] = pick(t === 0 ? SHAPES.slice(0, 5) : SHAPES);
+  if (t === 0) return chance(0.5) ? num(`A ${name} has ? sides`, sides) : num(`A ${name} has ? corners`, sides);
+  if (t === 1) {
+    const n = rnd(2, 3);
+    return num('?', n * sides, { story: `How many sides do ${n} ${name}s have altogether?` });
+  }
+  const [other, otherSides] = pick(SHAPES.filter(([s]) => s !== name));
+  return num('?', sides + otherSides, {
+    story: `How many sides do ${/^o/.test(name) ? 'an' : 'a'} ${name} and ${/^o/.test(other) ? 'an' : 'a'} ${other} have altogether?`,
+  });
+};
+
+const balance: Gen = (t) => {
+  const max = t === 0 ? 10 : 20;
+  const total = rnd(5, max);
+  const a = rnd(1, total - 1);
+  const b = rnd(1, total - 1);
+  if (t < 2) return num(`${a} + ${total - a} = ${b} + ?`, total - b);
+  const extra = rnd(1, 10);
+  return num(`${total + extra} ${MINUS} ${extra} = ${b} + ?`, total - b);
+};
+
+const detective: Gen = (t) => {
+  const n = t === 0 ? rnd(2, 10) : rnd(3, 20);
+  const a = rnd(2, 9);
+  if (t === 0) return num('?', n, { story: `I'm thinking of a number. I add ${a} and get ${n + a}. What is my number?` });
+  if (t === 1)
+    return chance(0.5)
+      ? num('?', n, { story: `I'm thinking of a number. I double it and get ${n * 2}. What is my number?` })
+      : num('?', n + a, { story: `I'm thinking of a number. I take away ${a} and get ${n}. What is my number?` });
+  const m = rnd(2, 10);
+  return num('?', m, { story: `I'm thinking of a number. I double it, then add ${a}, and get ${m * 2 + a}. What is my number?` });
+};
+
+export const puzzleLevels: LevelDef[] = [
+  mathsLevel('Tens and ones', tensAndOnes),
+  mathsLevel('Counting coins', countCoins),
+  mathsLevel("O'clock and half past", clockHalf),
+  mathsLevel('Balance the sums', balance),
+  mathsLevel('Halves and quarters', fractionsOf),
+  mathsLevel('Shape sides', shapeSides),
+  mathsLevel('Space shop change', change),
+  mathsLevel('Quarter past and quarter to', clockQuarter),
+  mathsLevel('Number detective', detective),
+  mathsLevel('Puzzle challenge', mixed([tensAndOnes, countCoins, balance, fractionsOf, shapeSides, change, clockQuarter, detective]), 1),
+];
+
 // ---------- Quick Fire ----------
 
 export interface QuickFireTopic {
@@ -378,5 +565,6 @@ export const quickFireTopics: QuickFireTopic[] = [
     },
   },
   { id: 'tables', name: '2, 5 and 10 times tables', emoji: '✖️', gen: table([2, 5, 10]) },
+  { id: 'tables34', name: '3 and 4 times tables', emoji: '🌟', gen: table([3, 4]) },
   { id: 'doubles', name: 'Doubles and halves', emoji: '🪞', gen: () => (chance(0.5) ? doubles(rnd(0, 2)) : halves(rnd(0, 2))) as NumberQuestion },
 ];

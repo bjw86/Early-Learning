@@ -1,13 +1,14 @@
-import { numberNebulaLevels, plusMinusLevels } from '../game/maths';
+import { numberNebulaLevels, plusMinusLevels, puzzleLevels, timesTableLevels } from '../game/maths';
 import { parseWord, spellingLevel, type WordEntry } from '../game/spelling';
 import type { LevelDef, PlanetDef } from '../game/types';
-import { EXTRA_REAL_WORDS, SOUND_SWAMP, TRICKY_TOWERS, type WordLevel } from './words';
+import { EXTRA_REAL_WORDS, NEVER_SHOW, SOUND_SWAMP, TRICKY_TOWERS, VOWEL_VOLCANO, WORD_BUILDER, type WordLevel } from './words';
 
-const allLists = [...SOUND_SWAMP, ...TRICKY_TOWERS];
+const allLists = [...SOUND_SWAMP, ...TRICKY_TOWERS, ...VOWEL_VOLCANO, ...WORD_BUILDER];
 
 /** Every real word we know of: fake spellings must never be one of these. */
 export const REAL_WORDS = new Set<string>([
   ...EXTRA_REAL_WORDS,
+  ...NEVER_SHOW,
   ...allLists.flatMap((l) => l.words.map(([w]) => w.replace(/[[\]]/g, ''))),
 ]);
 
@@ -62,6 +63,44 @@ export const PLANETS: PlanetDef[] = [
     levels: plusMinusLevels,
     needs: { planet: 'number-nebula', spellingStars: 12 },
   },
+  {
+    id: 'vowel-volcano',
+    name: 'Vowel Volcano',
+    subject: 'spelling',
+    blurb: 'Magic e, and different ways to spell the same sound',
+    colors: ['#ffd08a', '#c2410c'],
+    levels: wordLevels(VOWEL_VOLCANO, 'Volcano challenge'),
+    needs: { planet: 'sound-swamp' },
+  },
+  {
+    id: 'puzzle-planet',
+    name: 'Puzzle Planet',
+    subject: 'maths',
+    blurb: 'Coins, clocks, shapes and number mysteries',
+    colors: ['#a7f3d0', '#0e7490'],
+    ring: true,
+    levels: puzzleLevels,
+    needs: { mathsStars: 20, spellingStars: 20 },
+  },
+  {
+    id: 'word-builder',
+    name: 'Word Builder Base',
+    subject: 'spelling',
+    blurb: 'Snap word parts together, like jumping and football',
+    colors: ['#fde047', '#dc2626'],
+    levels: wordLevels(WORD_BUILDER, 'Builder challenge'),
+    needs: { planet: 'tricky-towers' },
+  },
+  {
+    id: 'times-table',
+    name: 'Times Table Galaxy',
+    subject: 'maths',
+    blurb: 'Times tables, equal groups and sharing',
+    colors: ['#f9a8d4', '#be185d'],
+    ring: true,
+    levels: timesTableLevels,
+    needs: { planet: 'plus-minus', spellingStars: 35 },
+  },
 ];
 
 export interface ComingSoon {
@@ -70,8 +109,8 @@ export interface ComingSoon {
 }
 
 export const COMING_SOON: ComingSoon[] = [
-  { name: 'Vowel Volcano', colors: ['#ffd08a', '#c2410c'] },
-  { name: 'Times Table Galaxy', colors: ['#f9a8d4', '#be185d'] },
+  { name: 'Silent Letter Cave', colors: ['#a5b4fc', '#3730a3'] },
+  { name: 'Fraction Falls', colors: ['#7dd3fc', '#0369a1'] },
 ];
 
 export const SCHOOL_PLANET_ID = 'school-words';

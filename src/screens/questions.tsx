@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { NumberLine } from '../components/NumberLine';
 import { NumberPad } from '../components/NumberPad';
+import { QuestionPicture } from '../components/QuestionPicture';
 import { Word } from '../components/Word';
 import type { ChoiceQuestion, NumberQuestion, SpellQuestion } from '../game/types';
 import { sfx } from '../lib/sound';
@@ -79,6 +80,7 @@ export function NumberQuestionView({ q, onDone }: DoneProps & { q: NumberQuestio
           <SpeakButton onClick={() => speak(q.story!)} />
         </div>
       )}
+      {q.picture && <QuestionPicture picture={q.picture} />}
       <SumText text={q.text} box={input} state={state} />
       {q.line && <NumberLine from={q.line.from} max={q.line.max} to={finished ? q.answer : undefined} />}
       <div className="feedback-row">
@@ -132,7 +134,8 @@ export function ChoiceQuestionView({ q, onDone }: DoneProps & { q: ChoiceQuestio
   return (
     <div className="question">
       {q.story && <p className="story">{q.story}</p>}
-      <SumText text={q.text} box={state === 'asking' ? '' : q.answer} state={state} />
+      {q.picture && <QuestionPicture picture={q.picture} />}
+      {q.picture ? <h2>{q.text}</h2> : <SumText text={q.text} box={state === 'asking' ? '' : q.answer} state={state} />}
       {isSymbols && <p className="hint">&lt; means smaller than &nbsp;·&nbsp; &gt; means bigger than</p>}
       <div className={`choices ${isSymbols ? 'choices-symbols' : ''}`}>
         {q.options.map((o) => (
@@ -344,7 +347,7 @@ function BuildView({ q, onDone, say }: SpellProps) {
       </div>
 
       {(phase === 'build' || phase === 'right') && (
-        <div className={`slots ${phase === 'right' ? 'right' : ''}`}>
+        <div className={`slots ${phase === 'right' ? 'right' : ''}`} style={{ '--len': len } as CSSProperties}>
           {Array.from({ length: len }, (_, i) => (
             <button key={i} className={`slot ${placed[i] ? 'filled' : ''}`} onClick={() => removeAt(i)}>
               {placed[i]?.letter ?? ''}

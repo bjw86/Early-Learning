@@ -1,10 +1,10 @@
 # Star Explorer 🚀
 
-A space-themed maths and spelling game for a Year 1 child. He flies a rocket between planets, and each planet has 10 levels. Levels earn stars (rocket fuel) and coins, which he can spend in the Rocket Hangar.
+A space-themed maths and spelling game for a Year 1 child. He flies a rocket between planets, and each planet has 10 levels. Levels earn stars (rocket fuel) and coins, which he can spend in the Rocket Workshop.
 
 See [PLAN.md](PLAN.md) for the full plan and later stages.
 
-## What's in Stage 1
+## What's in the game
 
 | Part | Details |
 |---|---|
@@ -12,10 +12,14 @@ See [PLAN.md](PLAN.md) for the full plan and later stages.
 | **Plus-Minus Planet** (maths) | Adding and taking away to 10, 20 and 100, missing numbers, tens, two-digit sums, word problems. It unlocks after Number Nebula **and** 12 spelling stars, so spelling can't be skipped. |
 | **Sound Swamp** (spelling) | Phonics: sh, ch, th, ng/nk, ai/ee, igh/oa, oo, ar/or, ur/ow/oi/er |
 | **Tricky Word Towers** (spelling) | Year 1 common exception words (the, said, was, they, friend, school...) |
+| **Vowel Volcano** (spelling) | Magic e (cake, time, home), and different spellings of the same sound: ai/ay, ee/ea, oa/ow, ir/ur/er, ou/ow, ue/ew, air/ear. Opens after Sound Swamp. |
+| **Word Builder Base** (spelling) | Word endings (-s, -es, -ing, -ed, -er, -est), un-, joined words like football, days of the week, number words. Opens after Tricky Word Towers. |
+| **Puzzle Planet** (maths) | Tens and ones, coins, change, clocks, halves and quarters, shapes, balancing sums, "I'm thinking of a number". Opens at 20 maths and 20 spelling stars. |
+| **Times Table Galaxy** (maths) | 2, 5, 10, 3 and 4 times tables, equal groups, sharing, missing numbers. Opens after Plus-Minus Planet and 35 spelling stars. |
 | **My School Words** | Words you type in. They become levels of 6 words each. |
 | **Tricky Asteroid** | Every word he gets wrong goes here. It leaves the list once it has been spelt right on 3 different days. |
-| **Quick Fire** | 60-second rounds (number bonds, add/take away, 2/5/10 times tables, doubles/halves). He tries to beat his best score. |
-| **Rocket Workshop** | Bricks build a toy-brick rocket one piece at a time, like an instruction booklet. A finished model blasts off and goes on his shelf, then the next model starts: Star Rocket → Moon Lander → Mega Rocket. Coins buy brick colours and pilots. |
+| **Quick Fire** | 60-second rounds (number bonds, add/take away, 2/5/10 and 3/4 times tables, doubles/halves). He tries to beat his best score. |
+| **Rocket Workshop** | Bricks build a toy-brick rocket one piece at a time, like an instruction booklet. A finished model goes on his shelf, then the next one starts: Star Rocket → Moon Lander → Mega Rocket → Flying Saucer → Moon Rover → Robo Explorer → Space Shuttle → Space Station → Planet Hopper. Tapping a model on the shelf opens it full screen, where he can blast it off again (or drive, dance, zoom or float it) and watch it build itself. Coins buy brick colours and pilots. |
 | **Earning bricks** | 1 for every new star, 1 bonus for the first level each day, 1 for every tricky word mastered, 1 for a new Quick Fire record. Grown-ups can also give 5 as a reward. |
 | **Grown-up area** | PIN-locked. Progress, tricky words, school word lists, settings (including "unlock everything"), backup/restore. |
 
@@ -83,5 +87,5 @@ Progress is saved on the device: the iPad and the iPhone each keep their own. To
 | Spelling lists | `src/data/words.ts`. Mark the tricky part of a word with brackets: `fr[ie]nd`. |
 | Maths levels | `src/game/maths.ts`. Each level is a small question generator with 3 difficulty tiers. |
 | Planets and unlock rules | `src/data/planets.ts` |
-| Brick models (pieces, build order) | `src/data/models.ts` |
+| Brick models (pieces, build order) | `src/data/models.ts`. Add new models at the end of the list and don't change the number of pieces in existing ones, or saved building progress will shift. |
 | Brick colours and pilots | `src/data/shop.ts` |

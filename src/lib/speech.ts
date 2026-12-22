@@ -80,6 +80,7 @@ export function mathsToSpeech(text: string): string {
     .replace(/\+/g, ' plus ')
     .replace(/−/g, ' take away ')
     .replace(/×/g, ' times ')
+    .replace(/÷/g, ' divided by ')
     .replace(/=/g, ' equals ')
     .replace(/</g, ' is less than ')
     .replace(/>/g, ' is more than ');

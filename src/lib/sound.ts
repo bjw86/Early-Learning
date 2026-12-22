@@ -36,16 +36,16 @@ function tone(freq: number, start: number, length: number, type: OscillatorType 
   osc.stop(t + length + 0.05);
 }
 
-/** A rising rumble for a rocket launch. */
-function rumble(length: number) {
+/** A rumble that rises for a launch, or falls for a landing. */
+function rumble(length: number, falling = false) {
   const a = audio();
   if (!a) return;
   const t = a.currentTime;
   const osc = a.createOscillator();
   const gain = a.createGain();
   osc.type = 'sawtooth';
-  osc.frequency.setValueAtTime(55, t);
-  osc.frequency.exponentialRampToValueAtTime(220, t + length);
+  osc.frequency.setValueAtTime(falling ? 200 : 55, t);
+  osc.frequency.exponentialRampToValueAtTime(falling ? 50 : 220, t + length);
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(0.12, t + 0.3);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
@@ -62,6 +62,27 @@ export const sfx = {
   },
   launch() {
     rumble(2.6);
+  },
+  /** One beep of the countdown. */
+  beep() {
+    tone(520, 0, 0.18, 'square', 0.06);
+  },
+  hover() {
+    for (let i = 0; i < 13; i++) tone(i % 2 ? 520 : 390, i * 0.2, 0.22, 'sine', 0.12);
+  },
+  drive() {
+    for (let i = 0; i < 26; i++) tone(70 + (i % 2) * 14 + i, i * 0.1, 0.11, 'sawtooth', 0.07);
+    tone(740, 0.1, 0.12, 'square', 0.06);
+    tone(740, 0.28, 0.16, 'square', 0.06);
+  },
+  dance() {
+    [523, 523, 784, 659, 523, 659, 784, 1047, 880, 784, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.2, 0.17, 'square', 0.06));
+  },
+  float() {
+    [392, 494, 587, 784, 988, 784].forEach((f, i) => tone(f, i * 0.42, 0.8, 'sine', 0.12));
+  },
+  land() {
+    rumble(1.5, true);
   },
   tap() {
     tone(660, 0, 0.06, 'triangle', 0.08);

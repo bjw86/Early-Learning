@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { BrickColour, BrickModelDef, Piece } from '../data/models';
+import type { BrickColour, BrickModelDef, Move, Piece } from '../data/models';
 import { pilot, rocketColour } from '../data/shop';
 
 // Draws brick models with a little depth: each piece has a front, a lighter
@@ -20,6 +20,8 @@ const FIXED: Record<Exclude<BrickColour, 'main' | 'body'>, string> = {
   moon: '#c9cbce',
   orange: '#fe8a18',
   trans: '#8fd8ff',
+  green: '#4b9f4a',
+  blue: '#1e5aa8',
 };
 
 function shade(hex: string, amount: number): string {
@@ -122,6 +124,101 @@ function drawPiece(piece: Piece, fill: string, geo: Geo, ghost: boolean, pilotEm
           {poly([[R, B - P], [R + D, B - P - D], [R + D, B - D], [R, B]], side)}
         </>
       );
+    case 'underL':
+      return (
+        <>
+          {poly([[L, T], [R, T], [R, B], [L, T + P]], front)}
+          {poly([[L, T], [L + D, T - D], [R + D, T - D], [R, T]], top)}
+          {poly([[R, T], [R + D, T - D], [R + D, B - D], [R, B]], side)}
+          {studs(L, R, T)}
+        </>
+      );
+    case 'underR':
+      return (
+        <>
+          {poly([[L, T], [R, T], [R, T + P], [L, B]], front)}
+          {poly([[L, T], [L + D, T - D], [R + D, T - D], [R, T]], top)}
+          {poly([[L, B], [R, T + P], [R + D, T + P - D], [L + D, B - D]], side)}
+          {poly([[R, T], [R + D, T - D], [R + D, T + P - D], [R, T + P]], side)}
+          {studs(L, R, T)}
+        </>
+      );
+    case 'dome': {
+      const cx = (L + R) / 2 + D / 2;
+      const base = B - D / 2;
+      const rx = (R - L) / 2;
+      const ry = base - T;
+      return (
+        <>
+          {!ghost && piece.pilot && (
+            <text x={cx} y={base - 4} fontSize={ry * 0.72} textAnchor="middle">
+              {pilotEmoji}
+            </text>
+          )}
+          <path d={`M ${cx - rx} ${base} A ${rx} ${ry} 0 0 1 ${cx + rx} ${base} Z`} fill={front} fillOpacity={0.45} {...line} />
+          {!ghost && (
+            <path d={`M ${cx - rx * 0.72} ${base - ry * 0.3} Q ${cx - rx * 0.6} ${base - ry * 0.72} ${cx - rx * 0.25} ${base - ry * 0.85}`} fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={0.6} />
+          )}
+        </>
+      );
+    }
+    case 'panel': {
+      const cols = Math.max(1, Math.round((R - L) / U));
+      const rows = Math.max(1, Math.round((B - T) / 16));
+      return (
+        <>
+          {box(false)}
+          {!ghost && (
+            <g stroke="#9cc4f5" strokeWidth={1} opacity={0.8}>
+              {Array.from({ length: cols - 1 }, (_, i) => (
+                <line key={`c${i}`} x1={L + ((i + 1) * (R - L)) / cols} x2={L + ((i + 1) * (R - L)) / cols} y1={T} y2={B} />
+              ))}
+              {Array.from({ length: rows - 1 }, (_, i) => (
+                <line key={`r${i}`} x1={L} x2={R} y1={T + ((i + 1) * (B - T)) / rows} y2={T + ((i + 1) * (B - T)) / rows} />
+              ))}
+            </g>
+          )}
+        </>
+      );
+    }
+    case 'wheel': {
+      const cx = (L + R) / 2;
+      const cy = (T + B) / 2;
+      const r = Math.min(R - L, B - T) / 2;
+      return (
+        <>
+          <circle cx={cx + D / 2} cy={cy - D / 2} r={r} fill={side} {...line} />
+          <g className="wheel">
+            <circle cx={cx} cy={cy} r={r} fill={front} {...line} />
+            {!ghost && (
+              <>
+                <circle cx={cx} cy={cy} r={r * 0.56} fill={FIXED.moon} stroke={edge} strokeWidth={0.8} />
+                {[0, 60, 120].map((a) => (
+                  <line key={a} x1={cx - r * 0.5} x2={cx + r * 0.5} y1={cy} y2={cy} stroke={FIXED.dark} strokeWidth={3} transform={`rotate(${a} ${cx} ${cy})`} />
+                ))}
+                <circle cx={cx} cy={cy} r={r * 0.15} fill={FIXED.yellow} />
+              </>
+            )}
+          </g>
+        </>
+      );
+    }
+    case 'eye': {
+      const cx = (L + R) / 2;
+      const cy = (T + B) / 2;
+      return (
+        <>
+          {box(true)}
+          {!ghost && (
+            <>
+              <circle cx={cx} cy={cy} r={8.5} fill="#fff" stroke={edge} strokeWidth={0.8} />
+              <circle cx={cx + 1.5} cy={cy} r={4.5} fill="#1b1b1b" />
+              <circle cx={cx + 3} cy={cy - 1.8} r={1.5} fill="#fff" />
+            </>
+          )}
+        </>
+      );
+    }
     case 'nozzle':
     case 'cone': {
       const inset = (R - L) * (piece.kind === 'cone' ? 0.36 : 0.2);
@@ -187,10 +284,16 @@ interface Props {
   ghost?: boolean;
   /** Index of the piece that has just been added, so it can drop in. */
   dropIndex?: number;
-  launching?: boolean;
+  /** What the model is doing right now. "land" brings a launched rocket back. */
+  moving?: Move | 'land';
 }
 
-export function BrickModel({ model, placed, rocketColourId, pilotId, width, ghost, dropIndex, launching }: Props) {
+/** Width divided by height, for fitting a model into a space. */
+export function modelAspect(model: BrickModelDef): number {
+  return (model.width * U + D + PAD * 2) / (model.height * P + D + STUD + PAD * 2);
+}
+
+export function BrickModel({ model, placed, rocketColourId, pilotId, width, ghost, dropIndex, moving }: Props) {
   const vbW = model.width * U + D + PAD * 2;
   const vbH = model.height * P + D + STUD + PAD * 2;
   const geo: Geo = { height: model.height };
@@ -200,6 +303,8 @@ export function BrickModel({ model, placed, rocketColourId, pilotId, width, ghos
   // Pieces side by side are drawn left to right (so each covers its neighbour's
   // side face); otherwise lower pieces are drawn first.
   const order = ({ piece: a }: { piece: Piece }, { piece: b }: { piece: Piece }) => {
+    // Wheels go on the outside, over everything else.
+    if ((a.kind === 'wheel') !== (b.kind === 'wheel')) return a.kind === 'wheel' ? 1 : -1;
     const sideBySide = a.y < b.y + b.h && b.y < a.y + a.h;
     return sideBySide ? a.x - b.x : a.y - b.y;
   };
@@ -217,6 +322,8 @@ export function BrickModel({ model, placed, rocketColourId, pilotId, width, ghos
       ) : null
     );
 
+  const flames = moving === 'launch' || moving === 'land' || moving === 'hover';
+
   return (
     <svg className="brick-model" width={width} height={(width * vbH) / vbW} viewBox={`0 0 ${vbW} ${vbH}`} style={{ overflow: 'visible' }} aria-hidden>
       {ghost && (
@@ -229,8 +336,8 @@ export function BrickModel({ model, placed, rocketColourId, pilotId, width, ghos
         </g>
       )}
       {render(base)}
-      <g className={launching ? 'vehicle launching' : 'vehicle'}>
-        {launching && vehicle.filter(({ piece }) => piece.kind === 'nozzle').map(({ piece, i }) => <g key={`f${i}`}>{drawFlame(piece, geo)}</g>)}
+      <g className={moving ? `vehicle move-${moving}` : 'vehicle'}>
+        {flames && vehicle.filter(({ piece }) => piece.kind === 'nozzle').map(({ piece, i }) => <g key={`f${i}`}>{drawFlame(piece, geo)}</g>)}
         {render(vehicle)}
       </g>
       {render(beside)}
@@ -244,6 +351,7 @@ export function PiecePreview({ piece, rocketColourId, pilotId, size }: { piece: 
   const model: BrickModelDef = {
     id: 'preview',
     name: '',
+    move: 'float',
     width: w + 0.4,
     height: Math.max(3, piece.h) + 0.5,
     pieces: [{ ...piece, x: 0.2 + (w - piece.w) / 2, y: 0.25, ground: false }],

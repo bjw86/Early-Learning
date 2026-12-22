@@ -191,7 +191,7 @@ export function planetLock(p: Progress, planet: PlanetDef): string | null {
     const have = subjectStars(p, 'maths');
     if (have < mathsStars) reasons.push(`Collect ${mathsStars - have} more maths ⭐`);
   }
-  return reasons.length ? reasons.join(' and ') : null;
+  return reasons.length ? reasons.join(' and ').replace(/ and C/g, ' and c') : null;
 }
 
 export function levelOpen(p: Progress, planetId: string, index: number): boolean {

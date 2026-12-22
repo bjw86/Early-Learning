@@ -60,6 +60,14 @@ const ALTERNATIVES: Record<string, string[]> = {
   air: ['are', 'ere', 'er'],
   our: ['ow', 'or', 'are'],
   wh: ['w', 'h', 'wr'],
+  ace: ['ase', 'aise', 'ais'],
+  es: ['s', 'is', 'ez'],
+  ing: ['in', 'ign', 'eng'],
+  ed: ['d', 'id', 't'],
+  est: ['ist', 'ust', 'esst'],
+  un: ['on', 'an', 'um'],
+  ednes: ['ens', 'endes', 'edens'],
+  eigh: ['ai', 'ay', 'aigh'],
   a: ['u', 'o', 'e'],
   e: ['a', 'i', 'u'],
   i: ['e', 'y', 'ee'],
@@ -68,7 +76,20 @@ const ALTERNATIVES: Record<string, string[]> = {
   y: ['i', 'ie', 'ee'],
 };
 
-const GRAPHEMES = Object.keys(ALTERNATIVES).sort((a, b) => b.length - a.length);
+/** Long vowels split by a consonant, like the a-e in "cake". */
+const SPLIT: Record<string, string[]> = {
+  a: ['ai', 'ay', 'ae'],
+  i: ['igh', 'ie', 'y'],
+  o: ['oa', 'ow', 'oe'],
+  u: ['oo', 'ew', 'ue'],
+};
+
+/** Word endings and beginnings are only guessed when a word marks them. */
+const MARKED_ONLY = ['ace', 'es', 'ing', 'ed', 'est', 'un', 'ednes', 'eigh'];
+
+const GRAPHEMES = Object.keys(ALTERNATIVES)
+  .filter((g) => !MARKED_ONLY.includes(g))
+  .sort((a, b) => b.length - a.length);
 
 /** Guess the tricky part of a word we have no marking for (e.g. school words). */
 export function autoFocus(word: string): [number, number] {
@@ -84,6 +105,8 @@ export function autoFocus(word: string): [number, number] {
 
 function alternativesFor(chunk: string): string[] {
   if (ALTERNATIVES[chunk]) return ALTERNATIVES[chunk];
+  const split = /^([aiou])([^aeiou])e$/.exec(chunk);
+  if (split) return SPLIT[split[1]].map((v) => v + split[2]);
   const out = new Set<string>();
   for (const v of 'aeiou') if (v !== chunk) out.add(chunk.length === 1 ? v : chunk.replace(/[aeiou]/, v));
   out.delete(chunk);
